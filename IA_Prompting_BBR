@@ -1,0 +1,78 @@
+
+
+¿Qué es BBR?
+BBR (Bottleneck Bandwidth and Round-trip time) es un algoritmo de control de congestión para TCP desarrollado por Google que:
+
+- No se basa en pérdida de paquetes** como congestion window (CWND) tradicionales
+- Modela la red explícitamente**: estima ancho de banda (BW) y RTT
+- Busca el equilibrio**: maximizar throughput sin generar acumulación de paquetes
+
+Donde:
+- BW: Ancho de banda estimado (Mbps)
+- RTT: Round-trip time
+- RTT_base: RTT mínimo observado
+- CWND: Congestion window
+
+Variables de simulación:
+
+Parámetros de entrada:
+- `BW_real`: Ancho de banda de la red (Mbps) - **VARIABLE CON SLIDER**
+- `RTT_base`: RTT mínimo de la red (ms) - **VARIABLE CON SLIDER**
+- `PDR`: Packet Delivery Rate / Pérdida (%) - **VARIABLE CON SLIDER**
+- `MSS`: Maximum Segment Size = 1460 bytes
+
+variables de estado:
+- `BW_estimado`: Estimación del ancho de banda
+- `RTT_actual`: Round-trip time observado
+- `CWND`: Congestion window actual
+- `Inflight`: Paquetes en tránsito
+- `Throughput`: Tasa de envío actual (Mbps)
+- `Fase`: Estado actual (STARTUP, DRAIN, PROBE_BW, PROBE_RTT)
+
+ Lógica de simulación por ciclo (RTT)
+
+1. Calcular RTT_actual con jitter
+   RTT_actual = RTT_base + delay_acumulado + variación
+
+2. Enviar CWND paquetes
+   paquetes_enviados = min(CWND, paquetes_disponibles)
+
+3. Simular pérdida
+   paquetes_perdidos = paquetes_enviados × (PDR / 100)
+   paquetes_recibidos = paquetes_enviados - paquetes_perdidos
+
+4. Actualizar estimaciones
+   BW_estimado = max(BW_reciente, BW_estimado × 0.9)
+   RTT_actual = calcular_rtt_ponderado()
+
+5. Cambiar de fase si es necesario
+   if STARTUP and plateau_detectado:
+       fase = DRAIN
+   elif DRAIN and inflight ≤ BDP:
+       fase = PROBE_BW
+   elif tiempo % 10s == 0 and fase == PROBE_BW:
+       fase = PROBE_RTT
+
+6. Actualizar CWND según fase y pacing_gain
+   CWND = BDP × pacing_gain[fase][ciclo]
+
+7. Calcular throughput
+   throughput = (paquetes_recibidos × MSS × 8) / (RTT_actual / 1000) / 1_000_000
+```
+
+Métricas a visualizar:
+
+1. **Throughput (Mbps)**: Línea verde - datos reales, azul punteada - CWND
+2. **RTT (ms)**: Evolución del round-trip time
+3. **CWND (paquetes)**: Tamaño de ventana de congestión
+4. **BDP (paquetes)**: Bandwidth-Delay Product (teórico)
+5. **Estado actual**: Fase en la que se encuentra (STARTUP, DRAIN, PROBE_BW, PROBE_RTT)
+6. **Delaytext**: Acumulación de delay en búferes
+7. **BoHlneon** (Bottleneck): Punto de cuello de botella de la red
+ 
+Comportamiento esperado
+TIMELINE:
+0-10s:    STARTUP (crecimiento exponencial de throughput)
+10-12s:   DRAIN (reducción controlada)
+12+s:     PROBE_BW (oscilaciones controladas, plateau alrededor de BW_real)
+
