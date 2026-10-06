@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML DOM y Navegación</title>
+<style>
+:root{
+  --bg:#0f1220; --panel:#181c30; --panel2:#20253f; --text:#e8eaf6; --muted:#9aa0c3;
+  --accent:#ffb84d; --accent2:#5ce1e6; --green:#7ee787; --pink:#ff7eb6; --line:#2e3458;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,pre,.mono{font-family:ui-monospace,"JetBrains Mono","Fira Code",Consolas,monospace}
+.slide{position:absolute;inset:0;padding:5vh 7vw 9vh;display:none;flex-direction:column;justify-content:center;gap:2.5vh;overflow:auto}
+.slide.active{display:flex;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(2.2rem,6vw,4.6rem);margin:0;line-height:1.05}
+h2{font-size:clamp(1.6rem,3.6vw,2.8rem);margin:0}
+h2 .n{color:var(--accent);font-size:.6em;display:block;letter-spacing:.15em;margin-bottom:.4em}
+p,li{font-size:clamp(1rem,1.7vw,1.4rem);line-height:1.5;color:var(--text)}
+.muted{color:var(--muted)}
+.hl{color:var(--accent)} .hl2{color:var(--accent2)} .ok{color:var(--green)} .pk{color:var(--pink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+@media (max-width:800px){.grid{grid-template-columns:1fr}}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1em 1.3em;margin:0;font-size:clamp(.85rem,1.4vw,1.15rem);line-height:1.55;overflow:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.2em 1.4em}
+.k{color:var(--pink)} .s{color:var(--green)} .t{color:var(--accent2)} .c{color:#6b7299}
+button{font:inherit;font-size:clamp(.85rem,1.3vw,1.05rem);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:.5em .9em;cursor:pointer;font-family:ui-monospace,Consolas,monospace}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.35;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:.5em}
+.sandbox{background:#fff;color:#222;border-radius:12px;padding:1em 1.2em;min-height:6em;font-size:1.05rem}
+.sandbox h3{margin:.2em 0}
+.sandbox li{color:#222;font-size:1rem}
+.sandbox .marca{outline:3px solid var(--accent);background:#fff3dc}
+.log{font-family:ui-monospace,Consolas,monospace;background:#0a0c17;border:1px solid var(--line);border-radius:10px;padding:.7em 1em;min-height:2.6em;font-size:clamp(.85rem,1.3vw,1.05rem);color:var(--green);white-space:pre-wrap}
+/* árbol */
+.tree ul{list-style:none;margin:0;padding-left:1.6em;border-left:2px dashed var(--line)}
+.tree>ul{border:none;padding-left:0}
+.tree li{margin:.35em 0;font-size:clamp(.9rem,1.4vw,1.15rem)}
+.node{display:inline-block;padding:.2em .6em;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-family:ui-monospace,Consolas,monospace;cursor:pointer;transition:.2s}
+.node.el{color:var(--pink)} .node.tx{color:var(--green);font-style:italic}
+.node.cur{background:var(--accent);color:#111;border-color:var(--accent);transform:scale(1.08)}
+.node.rel{border-color:var(--accent2);box-shadow:0 0 0 2px var(--accent2) inset}
+.tag{font-size:.7em;color:var(--muted);margin-left:.4em}
+textarea{width:100%;min-height:9em;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.8em;font-family:ui-monospace,Consolas,monospace;font-size:clamp(.85rem,1.3vw,1.05rem)}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:.5em .6em;text-align:left;font-size:clamp(.85rem,1.4vw,1.15rem)}
+th{color:var(--accent)}
+/* barra inferior */
+#bar{position:fixed;left:0;right:0;bottom:0;height:5px;background:var(--line)}
+#prog{height:100%;background:var(--accent);width:0;transition:width .3s}
+#nav{position:fixed;right:16px;bottom:14px;display:flex;gap:.4em;align-items:center;color:var(--muted);font-size:.9rem;z-index:5}
+#nav button{padding:.3em .7em}
+.big{font-size:clamp(3rem,10vw,7rem)}
+</style>
+</head>
+<body>
+
+<!-- 1. PORTADA -->
+<section class="slide">
+  <p class="hl mono">&lt;JavaScript /&gt;</p>
+  <h1>HTML DOM<br><span class="hl2">y Navegación del DOM</span></h1>
+  <p class="muted">Cómo JavaScript "ve" y modifica una página web</p>
+  <p class="muted" style="font-size:1rem">Usa las flechas ← → del teclado para avanzar</p>
+</section>
+
+<!-- 2. QUE ES -->
+<section class="slide">
+  <h2><span class="n">01 · INTRODUCCIÓN</span>¿Qué es el DOM?</h2>
+  <p><b class="hl">DOM</b> = <b>D</b>ocument <b>O</b>bject <b>M</b>odel (Modelo de Objetos del Documento).</p>
+  <p>Cuando el navegador carga un HTML, lo convierte en un <b class="hl2">árbol de objetos</b> en memoria. JavaScript usa ese árbol para <b>leer, cambiar, crear y borrar</b> cualquier cosa de la página.</p>
+  <div class="card"><p style="margin:0">🧠 Idea clave: <b>el HTML es la receta</b>, el <b>DOM es el pastel ya horneado</b> que JavaScript puede decorar sin recargar la página.</p></div>
+</section>
+
+<!-- 3. HTML A ARBOL -->
+<section class="slide">
+  <h2><span class="n">02 · EL ÁRBOL</span>De HTML a árbol</h2>
+  <div class="grid">
+<pre><span class="t">&lt;html&gt;</span>
+  <span class="t">&lt;head&gt;</span>
+    <span class="t">&lt;title&gt;</span>Mi página<span class="t">&lt;/title&gt;</span>
+  <span class="t">&lt;/head&gt;</span>
+  <span class="t">&lt;body&gt;</span>
+    <span class="t">&lt;h1&gt;</span>Hola<span class="t">&lt;/h1&gt;</span>
+    <span class="t">&lt;p&gt;</span>Texto<span class="t">&lt;/p&gt;</span>
+  <span class="t">&lt;/body&gt;</span>
+<span class="t">&lt;/html&gt;</span></pre>
+    <div class="tree"><ul>
+      <li><span class="node">document</span>
+      <ul><li><span class="node el">html</span>
+        <ul>
+          <li><span class="node el">head</span><ul><li><span class="node el">title</span><ul><li><span class="node tx">"Mi página"</span></li></ul></li></ul></li>
+          <li><span class="node el">body</span><ul>
+            <li><span class="node el">h1</span><ul><li><span class="node tx">"Hola"</span></li></ul></li>
+            <li><span class="node el">p</span><ul><li><span class="node tx">"Texto"</span></li></ul></li>
+          </ul></li>
+        </ul></li></ul></li>
+    </ul></div>
+  </div>
+  <p class="muted">Cada etiqueta es un <b class="pk">nodo elemento</b> y cada texto es un <b class="ok">nodo de texto</b>. Todo cuelga de <b>document</b>.</p>
+</section>
+
+<!-- 4. TIPOS DE NODOS Y FAMILIA -->
+<section class="slide">
+  <h2><span class="n">03 · NODOS</span>Todo es un nodo… y son una familia</h2>
+  <div class="grid">
+    <table>
+      <tr><th>Tipo</th><th>Ejemplo</th><th>nodeType</th></tr>
+      <tr><td>Documento</td><td class="mono">document</td><td>9</td></tr>
+      <tr><td class="pk">Elemento</td><td class="mono">&lt;p&gt;</td><td>1</td></tr>
+      <tr><td class="ok">Texto</td><td class="mono">"Hola"</td><td>3</td></tr>
+      <tr><td>Comentario</td><td class="mono">&lt;!-- --&gt;</td><td>8</td></tr>
+    </table>
+    <div class="card">
+      <p style="margin-top:0">Relaciones como en una familia 👨‍👩‍👧:</p>
+      <ul>
+        <li><b class="hl">Padre</b> (parent): el que lo contiene</li>
+        <li><b class="hl">Hijos</b> (children): los que están dentro</li>
+        <li><b class="hl">Hermanos</b> (siblings): mismo padre</li>
+      </ul>
+      <p class="muted" style="margin-bottom:0">En el ejemplo: <code>body</code> es padre de <code>h1</code> y <code>p</code>, que son hermanos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. METODOS -->
+<section class="slide">
+  <h2><span class="n">04 · MÉTODOS</span>¿Cómo encuentro un elemento?</h2>
+<pre><span class="k">document</span>.getElementById(<span class="s">"titulo"</span>)          <span class="c">// uno, por id</span>
+<span class="k">document</span>.getElementsByTagName(<span class="s">"p"</span>)      <span class="c">// todos los &lt;p&gt;</span>
+<span class="k">document</span>.getElementsByClassName(<span class="s">"rojo"</span>) <span class="c">// todos con class="rojo"</span>
+<span class="k">document</span>.querySelector(<span class="s">"#menu li"</span>)       <span class="c">// el PRIMERO que cumpla el selector CSS</span>
+<span class="k">document</span>.querySelectorAll(<span class="s">".item"</span>)      <span class="c">// TODOS los que cumplan</span></pre>
+  <p>Y una vez que lo tengo, lo cambio con <b>propiedades</b>:</p>
+<pre>el.<span class="t">innerHTML</span>   = <span class="s">"&lt;b&gt;Nuevo&lt;/b&gt;"</span>   <span class="c">// cambia el contenido</span>
+el.<span class="t">style</span>.color = <span class="s">"red"</span>           <span class="c">// cambia el CSS</span>
+el.<span class="t">setAttribute</span>(<span class="s">"src"</span>, <span class="s">"foto.png"</span>) <span class="c">// cambia un atributo</span></pre>
+</section>
+
+<!-- 6. DEMO CAMBIAR -->
+<section class="slide">
+  <h2><span class="n">05 · DEMO EN VIVO</span>Cambiando la página con JS</h2>
+  <div class="grid">
+    <div class="sandbox" id="demo1">
+      <h3 id="titulo">Hola, mundo</h3>
+      <p class="parrafo">Soy un párrafo normal.</p>
+      <p class="parrafo">Yo también.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.8em">
+      <div class="btns" id="demo1btns"></div>
+      <div class="log" id="demo1log">Haz clic en un botón 👆</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. NAVEGACION PROPIEDADES -->
+<section class="slide">
+  <h2><span class="n">06 · NAVEGACIÓN</span>Moverse por el árbol</h2>
+  <p>Desde un nodo puedo "caminar" a sus parientes:</p>
+  <table>
+    <tr><th>Quiero ir a…</th><th>Incluye texto/espacios</th><th>Solo elementos ✅</th></tr>
+    <tr><td>Padre</td><td class="mono">parentNode</td><td class="mono">parentElement</td></tr>
+    <tr><td>Todos los hijos</td><td class="mono">childNodes</td><td class="mono">children</td></tr>
+    <tr><td>Primer hijo</td><td class="mono">firstChild</td><td class="mono">firstElementChild</td></tr>
+    <tr><td>Último hijo</td><td class="mono">lastChild</td><td class="mono">lastElementChild</td></tr>
+    <tr><td>Hermano siguiente</td><td class="mono">nextSibling</td><td class="mono">nextElementSibling</td></tr>
+    <tr><td>Hermano anterior</td><td class="mono">previousSibling</td><td class="mono">previousElementSibling</td></tr>
+  </table>
+</section>
+
+<!-- 8. DEMO NAVEGACION -->
+<section class="slide">
+  <h2><span class="n">07 · DEMO EN VIVO</span>Navegador del DOM</h2>
+  <div class="grid">
+    <div style="display:flex;flex-direction:column;gap:.8em">
+      <div class="tree card" id="navTree"></div>
+      <label class="muted" style="font-size:1rem"><input type="checkbox" id="showText"> Mostrar nodos de texto (espacios en blanco)</label>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.8em">
+      <div class="sandbox" id="navSample"><ul id="menu">
+  <li>Inicio</li>
+  <li>Productos</li>
+  <li>Contacto</li>
+</ul><p>Pie de página</p></div>
+      <div class="btns" id="navBtns"></div>
+      <div class="log" id="navLog"></div>
+      <button id="navReset">↺ Volver a empezar</button>
+    </div>
+  </div>
+</section>
+
+<!-- 9. OJO TEXTO -->
+<section class="slide">
+  <h2><span class="n">08 · CUIDADO</span>La trampa de los espacios</h2>
+  <div class="grid">
+<pre><span class="t">&lt;ul</span> id=<span class="s">"menu"</span><span class="t">&gt;</span>
+  <span class="t">&lt;li&gt;</span>Inicio<span class="t">&lt;/li&gt;</span>
+<span class="t">&lt;/ul&gt;</span>
+
+menu.<span class="t">firstChild</span>         <span class="c">// → #text "\n  " 😱</span>
+menu.<span class="t">firstElementChild</span>  <span class="c">// → &lt;li&gt; 😎</span></pre>
+    <div class="card">
+      <p style="margin-top:0">El salto de línea y los espacios entre etiquetas <b>también son nodos de texto</b>.</p>
+      <p>Por eso <code>firstChild</code> a veces devuelve "nada visible".</p>
+      <p class="ok" style="margin-bottom:0">✅ Consejo: usa las versiones <b>…Element…</b> y <code>children</code>.</p>
+    </div>
+  </div>
+  <p class="muted">Extra: <code>nodeName</code> da el nombre ("LI", "#text") y <code>nodeValue</code> el texto de un nodo de texto.</p>
+</section>
+
+<!-- 10. CREAR / BORRAR -->
+<section class="slide">
+  <h2><span class="n">09 · DEMO EN VIVO</span>Crear y eliminar nodos</h2>
+  <div class="grid">
+<pre><span class="k">const</span> li = <span class="k">document</span>.createElement(<span class="s">"li"</span>);
+li.textContent = <span class="s">"Tarea nueva"</span>;
+lista.appendChild(li);      <span class="c">// agregar al final</span>
+
+lista.lastElementChild.remove(); <span class="c">// borrar</span></pre>
+    <div style="display:flex;flex-direction:column;gap:.8em">
+      <div class="sandbox"><b>Mis tareas</b><ul id="lista"><li>Estudiar DOM</li></ul></div>
+      <div class="btns">
+        <button id="addBtn">appendChild(li)</button>
+        <button id="delBtn">lastElementChild.remove()</button>
+      </div>
+      <div class="log" id="listLog">Total de hijos: 1</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. PLAYGROUND -->
+<section class="slide">
+  <h2><span class="n">10 · PRUÉBALO TÚ</span>Consola de pruebas</h2>
+  <div class="grid">
+    <div style="display:flex;flex-direction:column;gap:.6em">
+      <textarea id="code" spellcheck="false">const caja = document.querySelector("#play");
+caja.firstElementChild.style.color = "crimson";
+caja.lastElementChild.textContent = "¡Me cambió JavaScript!";</textarea>
+      <div class="btns">
+        <button id="runBtn">▶ Ejecutar</button>
+        <button id="resetPlay">↺ Reiniciar</button>
+      </div>
+      <div class="btns" id="examples"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.6em">
+      <div class="sandbox" id="play"></div>
+      <div class="log" id="playLog">Resultado aparecerá aquí</div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. RESUMEN -->
+<section class="slide">
+  <h2><span class="n">RESUMEN</span>Lo que hay que recordar</h2>
+  <ul>
+    <li>El <b class="hl">DOM</b> es el HTML convertido en un <b>árbol de nodos</b>.</li>
+    <li>Lo <b>encuentro</b> con <code>getElementById</code> / <code>querySelector</code>.</li>
+    <li>Lo <b>cambio</b> con <code>innerHTML</code>, <code>style</code>, <code>setAttribute</code>.</li>
+    <li>Lo <b>recorro</b> con padre, hijos y hermanos (<code>parentElement</code>, <code>children</code>, <code>nextElementSibling</code>…).</li>
+    <li>Los espacios son <b>nodos de texto</b>: prefiere las versiones <b>Element</b>.</li>
+  </ul>
+  <p class="big hl" style="margin:0">¿Preguntas?</p>
+</section>
+
+<div id="bar"><div id="prog"></div></div>
+<div id="nav"><button id="prev">←</button><span id="count"></span><button id="next">→</button></div>
+
+<script>
+/* ---------- Navegación de diapositivas ---------- */
+const slides=[...document.querySelectorAll('.slide')];
+let cur=Math.min(+(location.hash.slice(1))||0,slides.length-1);
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.classList.toggle('active',j===cur));
+  document.getElementById('count').textContent=(cur+1)+' / '+slides.length;
+  document.getElementById('prog').style.width=((cur+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+cur);
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='TEXTAREA')return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(cur+1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(cur-1)}
+  if(e.key==='f')document.documentElement.requestFullscreen?.();
+});
+prev.onclick=()=>show(cur-1); next.onclick=()=>show(cur+1);
+show(cur);
+
+/* ---------- Demo 1: cambiar contenido ---------- */
+const d1=document.getElementById('demo1'), d1html=d1.innerHTML;
+const acciones=[
+ ['getElementById("titulo").innerHTML = "¡Cambiado!"',()=>{d1.querySelector('#titulo').innerHTML='¡Cambiado!'}],
+ ['getElementById("titulo").style.color = "red"',()=>{d1.querySelector('#titulo').style.color='red'}],
+ ['getElementsByClassName("parrafo") → fondo amarillo',()=>{[...d1.getElementsByClassName('parrafo')].forEach(p=>p.style.background='#ffe97a')}],
+ ['querySelector("p").textContent = "Solo el primero"',()=>{d1.querySelector('p').textContent='Solo el primero'}],
+ ['querySelectorAll("p").length',()=>'→ '+d1.querySelectorAll('p').length+' párrafos'],
+ ['↺ Reiniciar',()=>{d1.innerHTML=d1html;return 'Reiniciado'}]
+];
+acciones.forEach(([t,f])=>{
+  const b=document.createElement('button');b.textContent=t;
+  b.onclick=()=>{const r=f();document.getElementById('demo1log').textContent=(t.startsWith('↺')?'':'document.'+t+'\n')+(r||'✔ hecho')};
+  document.getElementById('demo1btns').appendChild(b);
+});
+
+/* ---------- Demo 2: navegador del DOM ---------- */
+const sample=document.getElementById('navSample'), root=sample;
+const navTree=document.getElementById('navTree'), navLog=document.getElementById('navLog');
+const showText=document.getElementById('showText');
+let current=root, path=['raiz'];
+const label=n=>n.nodeType===3?(JSON.stringify(n.nodeValue).length>18?JSON.stringify(n.nodeValue).slice(0,16)+'…"':JSON.stringify(n.nodeValue)):'<'+n.nodeName.toLowerCase()+(n.id?' id="'+n.id+'"':'')+'>';
+const kids=n=>showText.checked?[...n.childNodes]:[...n.children];
+function build(n){
+  const li=document.createElement('li'), s=document.createElement('span');
+  s.className='node '+(n.nodeType===3?'tx':'el');
+  s.textContent=n===root?'raiz (div)':label(n);
+  s._n=n; n._s=s;
+  s.onclick=()=>{if(n.nodeType===1||showText.checked){current=n;path=['(clic) '+label(n)];render()}};
+  li.appendChild(s);
+  const k=kids(n);
+  if(k.length){const ul=document.createElement('ul');k.forEach(c=>ul.appendChild(build(c)));li.appendChild(ul)}
+  return li;
+}
+const moves=showText.checked?null:null;
+function getMoves(){
+  const t=showText.checked;
+  return t?[
+    ['parentNode',n=>n===root?null:n.parentNode],
+    ['firstChild',n=>n.firstChild],['lastChild',n=>n.lastChild],
+    ['previousSibling',n=>n===root?null:n.previousSibling],['nextSibling',n=>n===root?null:n.nextSibling]
+  ]:[
+    ['parentElement',n=>n===root?null:n.parentElement],
+    ['firstElementChild',n=>n.firstElementChild],['lastElementChild',n=>n.lastElementChild],
+    ['previousElementSibling',n=>n===root?null:n.previousElementSibling],['nextElementSibling',n=>n===root?null:n.nextElementSibling]
+  ];
+}
+function render(){
+  if(!showText.checked&&current.nodeType===3)current=current.parentNode;
+  navTree.innerHTML='';const ul=document.createElement('ul');ul.appendChild(build(root));navTree.appendChild(ul);
+  sample.querySelectorAll('.marca').forEach(e=>e.classList.remove('marca'));
+  if(current!==root&&current.nodeType===1)current.classList.add('marca');
+  current._s&&current._s.classList.add('cur');
+  const btns=document.getElementById('navBtns');btns.innerHTML='';
+  getMoves().forEach(([name,f])=>{
+    const target=f(current);
+    if(target&&target._s)target._s.classList.add('rel');
+    const b=document.createElement('button');b.textContent='.'+name;b.disabled=!target;
+    b.onclick=()=>{current=target;path.push(name);render()};
+    btns.appendChild(b);
+  });
+  const p=path.length>4?['…',...path.slice(-4)]:path;
+  navLog.textContent=p.join('.')+'\n→ '+(current===root?'raiz (div)':label(current))+'   (nodeName: '+current.nodeName+', nodeType: '+current.nodeType+')';
+}
+showText.onchange=render;
+document.getElementById('navReset').onclick=()=>{current=root;path=['raiz'];render()};
+render();
+
+/* ---------- Demo 3: crear/eliminar ---------- */
+const lista=document.getElementById('lista');let cnt=1;
+const upd=m=>document.getElementById('listLog').textContent=m+'\nTotal de hijos: '+lista.children.length;
+addBtn.onclick=()=>{const li=document.createElement('li');li.textContent='Tarea nueva '+(++cnt);lista.appendChild(li);upd('✔ Se creó y agregó un <li>')};
+delBtn.onclick=()=>{if(lista.lastElementChild){lista.lastElementChild.remove();upd('🗑 Se eliminó el último <li>')}else upd('La lista ya está vacía (lastElementChild es null)')};
+
+/* ---------- Demo 4: playground ---------- */
+const play=document.getElementById('play');
+const playHTML='<h3>Caja de pruebas</h3><ul id="frutas"><li>Manzana</li><li>Banana</li><li>Uva</li></ul><p>Párrafo final</p>';
+play.innerHTML=playHTML;
+const ejemplos={
+ 'Primer hijo':'const caja = document.querySelector("#play");\ncaja.firstElementChild.style.color = "crimson";\ncaja.lastElementChild.textContent = "¡Me cambió JavaScript!";',
+ 'Hermanos':'const banana = document.querySelector("#frutas").children[1];\nbanana.style.fontWeight = "bold";\nbanana.nextElementSibling.style.color = "purple";\nbanana.previousElementSibling.style.color = "green";\n"Banana está entre " + banana.previousElementSibling.textContent + " y " + banana.nextElementSibling.textContent;',
+ 'Padre':'const uva = document.querySelector("#frutas li:last-child");\nuva.parentElement.style.background = "#dff7ff";\n"El padre de Uva es: " + uva.parentElement.nodeName;',
+ 'Agregar':'const li = document.createElement("li");\nli.textContent = "Mango";\ndocument.querySelector("#frutas").appendChild(li);\n"Ahora hay " + document.querySelector("#frutas").children.length + " frutas";'
+};
+Object.entries(ejemplos).forEach(([k,v])=>{const b=document.createElement('button');b.textContent='Ejemplo: '+k;b.onclick=()=>{code.value=v};examples.appendChild(b)});
+runBtn.onclick=()=>{
+  try{const r=(0,eval)(code.value);playLog.style.color='';playLog.textContent='✔ Ejecutado'+(r!==undefined&&typeof r!=='object'?'\n→ '+r:'')}
+  catch(e){playLog.style.color='#ff7b72';playLog.textContent='✖ Error: '+e.message}
+};
+resetPlay.onclick=()=>{play.innerHTML=playHTML;playLog.style.color='';playLog.textContent='Reiniciado'};
+</script>
+</body>
+</html>
